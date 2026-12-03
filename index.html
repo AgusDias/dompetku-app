@@ -74,22 +74,119 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        /* Bottom Sheet Animation */
-        .sheet-backdrop {
-            transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        /* iOS Safe Area Handling (Prevents status bar & Dynamic Island overlap) */
+        .safe-top-bar {
+            height: env(safe-area-inset-top, 0px);
         }
-        .sheet-panel {
-            transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+        .safe-main-scroll {
+            padding-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 6.75rem);
+        }
+        .safe-bottom-nav {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem);
+        }
+        .safe-toast-pos {
+            top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
         }
 
-        /* iPhone frame styling on desktop */
         @media (min-width: 640px) {
+            .safe-main-scroll {
+                padding-top: 0.5rem;
+                padding-bottom: 7rem;
+            }
+            .safe-bottom-nav {
+                padding-bottom: 1rem;
+            }
+            .safe-toast-pos {
+                top: 3rem;
+            }
             body {
                 background: radial-gradient(circle at top left, #e2e8f0, #cbd5e1);
             }
             html.dark body {
                 background: radial-gradient(circle at top left, #1e293b, #090d16);
             }
+        }
+
+        /* iOS Launch Splash Screen Animations */
+        @keyframes splashIconPop {
+            0% {
+                opacity: 0;
+                transform: scale(0.65) translateY(14px);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(1.06) translateY(-2px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        @keyframes splashPulseRing {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.55;
+            }
+            70% {
+                transform: scale(1.42);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1.42);
+                opacity: 0;
+            }
+        }
+        @keyframes splashFadeUp {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @keyframes splashBarFill {
+            0% {
+                width: 0%;
+            }
+            45% {
+                width: 68%;
+            }
+            100% {
+                width: 100%;
+            }
+        }
+        .animate-splash-icon {
+            animation: splashIconPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .animate-splash-ring {
+            animation: splashPulseRing 1.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+        .animate-splash-text {
+            opacity: 0;
+            animation: splashFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+        }
+        .animate-splash-sub {
+            opacity: 0;
+            animation: splashFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+        }
+        .animate-splash-bar {
+            animation: splashBarFill 1.05s cubic-bezier(0.32, 0.72, 0, 1) forwards;
+        }
+        .splash-exit {
+            opacity: 0 !important;
+            transform: scale(1.04);
+            pointer-events: none !important;
+        }
+
+        /* Bottom Sheet Animation */
+        .sheet-backdrop {
+            transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .sheet-panel {
+            transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
         }
     </style>
 </head>
@@ -98,6 +195,34 @@
     <!-- iPhone Outer Frame (Desktop) / Full Screen (Mobile) -->
     <div id="app-frame" class="relative w-full sm:w-[412px] h-[100dvh] sm:h-[852px] bg-[#F2F2F7] dark:bg-black sm:rounded-[52px] sm:border-[10px] sm:border-slate-900 dark:sm:border-[#2C2C2E] sm:shadow-iphone overflow-hidden flex flex-col">
         
+        <!-- Solid iOS Status Bar Shield (Prevents blur gradient overlap on notched/Dynamic Island iPhones) -->
+        <div class="sm:hidden fixed top-0 inset-x-0 safe-top-bar bg-[#F2F2F7] dark:bg-black z-30 pointer-events-none"></div>
+
+        <!-- iOS Launch Splash Screen Animation -->
+        <div id="app-splash" class="absolute inset-0 z-50 bg-[#F2F2F7] dark:bg-black flex flex-col items-center justify-center px-6 transition-all duration-500 ease-out">
+            <!-- Ambient Soft Glow -->
+            <div class="absolute w-64 h-64 rounded-full bg-[#007AFF]/15 dark:bg-[#007AFF]/20 blur-3xl pointer-events-none"></div>
+
+            <div class="relative flex flex-col items-center">
+                <!-- App Squircle Icon + Pulse Ring -->
+                <div class="relative flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-[26px] bg-[#007AFF]/35 animate-splash-ring"></div>
+                    <div class="relative w-20 h-20 rounded-[26px] bg-gradient-to-br from-[#007AFF] via-[#0055D4] to-[#1D1D1F] shadow-xl shadow-blue-500/30 flex items-center justify-center text-white animate-splash-icon">
+                        <i data-lucide="wallet" class="w-9 h-9 stroke-[2.2]"></i>
+                    </div>
+                </div>
+
+                <!-- App Title & Tagline -->
+                <h2 class="text-2xl font-extrabold tracking-tight mt-5 animate-splash-text">DompetKu</h2>
+                <p class="text-xs font-medium text-slate-400 dark:text-slate-500 mt-1 animate-splash-sub">Pencatat Keuangan Pintar</p>
+
+                <!-- Sleek Progress Bar -->
+                <div class="w-36 h-1 rounded-full bg-slate-200 dark:bg-[#1C1C1E] overflow-hidden mt-7 animate-splash-sub">
+                    <div class="h-full rounded-full bg-gradient-to-r from-[#007AFF] to-[#5AC8FA] animate-splash-bar"></div>
+                </div>
+            </div>
+        </div>
+
         <!-- Dynamic Island / Notch Simulation (Desktop only) -->
         <div class="hidden sm:flex items-center justify-between px-7 pt-3 pb-1 text-xs font-semibold select-none z-30 bg-[#F2F2F7]/80 dark:bg-black/80 ios-blur">
             <span id="status-time">09:41</span>
@@ -113,8 +238,8 @@
             </div>
         </div>
 
-        <!-- Toast / Notification Banner (Replaces alert) -->
-        <div id="ios-toast" class="fixed sm:absolute top-4 sm:top-12 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[360px] pointer-events-none opacity-0 -translate-y-4 transition-all duration-300">
+        <!-- Toast / Notification Banner -->
+        <div id="ios-toast" class="fixed sm:absolute safe-toast-pos left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-[360px] pointer-events-none opacity-0 -translate-y-4 transition-all duration-300">
             <div class="bg-white/95 dark:bg-[#2C2C2E]/95 ios-blur border border-black/5 dark:border-white/10 shadow-ios-lg rounded-2xl px-4 py-3 flex items-center gap-3">
                 <div id="toast-icon-wrap" class="w-8 h-8 rounded-full bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                     <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4"></i>
@@ -127,19 +252,19 @@
         </div>
 
         <!-- Main Scrollable Viewport -->
-        <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-28 pt-3 sm:pt-2 px-4 space-y-5">
+        <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar safe-main-scroll px-4 space-y-5">
             
             <!-- ==================== TAB 1: DASHBOARD / HOME ==================== -->
             <section id="tab-home" class="space-y-5">
-                <!-- Header Greeting & Controls -->
+                <!-- Header Greeting & Controls (Clean without Demo Mode badge) -->
                 <header class="flex items-center justify-between pt-1">
                     <div>
                         <div class="flex items-center gap-2">
                             <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Halo, Sobat Finansial 👋</p>
-                            <!-- Sync Status Badge -->
-                            <button onclick="switchTab('settings')" id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 transition">
-                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                                <span id="sync-badge-text">Demo Mode</span>
+                            <!-- Sync Status Badge (Visible only when Apps Script URL is connected) -->
+                            <button onclick="switchTab('settings')" id="sync-badge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                <span>Sheets Aktif</span>
                             </button>
                         </div>
                         <h1 class="text-2xl font-extrabold tracking-tight mt-0.5">Ringkasan</h1>
@@ -161,7 +286,6 @@
 
                 <!-- Main Balance Card -->
                 <div class="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#007AFF] via-[#0055D4] to-[#1D1D1F] text-white p-5 shadow-ios-lg">
-                    <!-- Decorative subtle circles -->
                     <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
                     <div class="absolute -left-10 -bottom-12 w-40 h-40 rounded-full bg-cyan-400/20 blur-xl pointer-events-none"></div>
 
@@ -242,7 +366,7 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB TARGET MENABUNG (BARU) ==================== -->
+            <!-- ==================== TAB 2: TARGET MENABUNG ==================== -->
             <section id="tab-goals" class="hidden space-y-5">
                 <header class="flex items-center justify-between pt-1">
                     <div>
@@ -314,7 +438,7 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB 2: ANALYTICS / LAPORAN ==================== -->
+            <!-- ==================== TAB 3: ANALYTICS / LAPORAN ==================== -->
             <section id="tab-analytics" class="hidden space-y-5">
                 <header class="pt-1">
                     <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Evaluasi Cashflow</p>
@@ -331,7 +455,7 @@
                         <span id="daily-limit-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Aman</span>
                     </div>
                     <div class="w-full h-3 bg-slate-100 dark:bg-[#2C2C2E] rounded-full overflow-hidden">
-                        <div id="daily-limit-bar" class="h-full bg-[#34C759] rounded-full transition-all duration-500" style="width: 35%"></div>
+                        <div id="daily-limit-bar" class="h-full bg-[#34C759] rounded-full transition-all duration-500" style="width: 0%"></div>
                     </div>
                     <p class="text-[11px] text-slate-400">Dihitung dari total pengeluaran transaksi hari ini.</p>
                 </div>
@@ -374,7 +498,7 @@
                 </div>
             </section>
 
-            <!-- ==================== TAB 3: INTEGRASI APPS SCRIPT & IOS SHORTCUT ==================== -->
+            <!-- ==================== TAB 4: INTEGRASI APPS SCRIPT & IOS SHORTCUT ==================== -->
             <section id="tab-settings" class="hidden space-y-5">
                 <header class="pt-1">
                     <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Otomatisasi & Cloud</p>
@@ -399,13 +523,16 @@
                             class="w-full px-3.5 py-2.5 text-xs rounded-xl bg-slate-100 dark:bg-[#2C2C2E] border border-transparent focus:border-[#007AFF] focus:outline-none">
                     </div>
 
-                    <div class="flex gap-2">
-                        <button onclick="saveAndTestGasUrl()" id="btn-test-sync" class="flex-1 py-2.5 px-4 rounded-xl bg-[#007AFF] hover:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                    <div class="space-y-2">
+                        <button onclick="saveAndTestGasUrl()" id="btn-test-sync" class="w-full py-2.5 px-4 rounded-xl bg-[#007AFF] hover:bg-blue-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
                             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                             <span>Simpan & Test Sync</span>
                         </button>
-                        <button onclick="resetDemoData()" class="py-2.5 px-3.5 rounded-xl bg-slate-100 dark:bg-[#2C2C2E] text-slate-600 dark:text-slate-300 text-xs font-semibold active:scale-95 transition" title="Reset Data Demo">
-                            Reset
+
+                        <!-- Reset Saldo ke Rp 0 (2-Tap Safety Confirmation) -->
+                        <button onclick="handleResetBalanceClick()" id="btn-reset-zero" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span id="btn-reset-zero-label">Reset Saldo ke Rp 0</span>
                         </button>
                     </div>
                 </div>
@@ -516,7 +643,7 @@ function getOrCreateGoalSheet() {
         </main>
 
         <!-- ==================== iOS BOTTOM TAB BAR ==================== -->
-        <nav class="absolute bottom-0 inset-x-0 z-30 bg-white/85 dark:bg-[#1C1C1E]/85 ios-blur border-t border-black/5 dark:border-white/10 px-5 pt-2 pb-5 sm:pb-4 flex items-center justify-between">
+        <nav class="absolute bottom-0 inset-x-0 z-30 bg-white/85 dark:bg-[#1C1C1E]/85 ios-blur border-t border-black/5 dark:border-white/10 px-5 pt-2 safe-bottom-nav flex items-center justify-between">
             <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-1 text-[#007AFF] transition">
                 <i data-lucide="wallet" class="w-5 h-5"></i>
                 <span class="text-[10px] font-bold">Beranda</span>
@@ -752,6 +879,7 @@ function getOrCreateGoalSheet() {
         // ==================== STATE & CONFIGURATION ====================
         const STORAGE_KEY_TX = 'dompetku_transactions_v1';
         const STORAGE_KEY_GOALS = 'dompetku_goals_v1';
+        const STORAGE_KEY_WALLETS = 'dompetku_wallets_v1';
         const STORAGE_KEY_GAS = 'dompetku_gas_url_v1';
         const STORAGE_KEY_THEME = 'dompetku_theme_v1';
 
@@ -802,6 +930,7 @@ function getOrCreateGoalSheet() {
 
         let transactions = [];
         let savingsGoals = [];
+        let walletInitials = {};
         let gasUrl = '';
         let hideBalance = false;
         let currentTxType = 'expense';
@@ -809,6 +938,8 @@ function getOrCreateGoalSheet() {
         let capacityMode = 'auto'; // 'auto' | 'manual'
         let manualMonthlySavings = 2000000;
         let selectedGoalPreset = 'shield';
+        let resetConfirmPending = false;
+        let resetConfirmTimer = null;
 
         // ==================== INITIALIZATION ====================
         window.onload = function () {
@@ -821,10 +952,11 @@ function getOrCreateGoalSheet() {
             setDefaultDateTime();
             renderAll();
             lucide.createIcons();
+            dismissSplashScreen();
 
             // Support URL query parameters for iOS Shortcuts quick launch
             const params = new URLSearchParams(window.location.search);
-            if (params.get('action') === 'add') {
+            if (params.get('action') === 'add' || params.get('catat') === '1') {
                 openAddModal();
                 if (params.get('type')) setTxType(params.get('type'));
                 if (params.get('amount')) document.getElementById('input-amount').value = params.get('amount');
@@ -832,7 +964,29 @@ function getOrCreateGoalSheet() {
             }
         };
 
+        function dismissSplashScreen() {
+            const splash = document.getElementById('app-splash');
+            if (!splash) return;
+            setTimeout(() => {
+                splash.classList.add('splash-exit');
+                setTimeout(() => {
+                    splash.style.display = 'none';
+                }, 520);
+            }, 1050);
+        }
+
         function loadState() {
+            const savedWallets = localStorage.getItem(STORAGE_KEY_WALLETS);
+            if (savedWallets) {
+                try {
+                    walletInitials = JSON.parse(savedWallets);
+                } catch (e) {
+                    WALLETS_META.forEach(w => walletInitials[w.id] = w.initial);
+                }
+            } else {
+                WALLETS_META.forEach(w => walletInitials[w.id] = w.initial);
+            }
+
             const savedTx = localStorage.getItem(STORAGE_KEY_TX);
             if (savedTx) {
                 try {
@@ -868,6 +1022,10 @@ function getOrCreateGoalSheet() {
 
         function saveLocalGoals() {
             localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(savingsGoals));
+        }
+
+        function saveLocalWallets() {
+            localStorage.setItem(STORAGE_KEY_WALLETS, JSON.stringify(walletInitials));
         }
 
         function updateClock() {
@@ -991,7 +1149,9 @@ function getOrCreateGoalSheet() {
 
         function calculateWalletBalances() {
             const balances = {};
-            WALLETS_META.forEach(w => balances[w.id] = w.initial);
+            WALLETS_META.forEach(w => {
+                balances[w.id] = walletInitials[w.id] !== undefined ? Number(walletInitials[w.id]) : w.initial;
+            });
 
             transactions.forEach(tx => {
                 const amt = Number(tx.amount) || 0;
@@ -1243,7 +1403,6 @@ function getOrCreateGoalSheet() {
                 return;
             }
 
-            // Pick highest percentage incomplete goal, or first goal
             const prioritized = [...savingsGoals].sort((a, b) => (b.current / b.target) - (a.current / a.target))[0];
             const pct = Math.min(100, Math.round((prioritized.current / prioritized.target) * 100));
             const remaining = Math.max(0, prioritized.target - prioritized.current);
@@ -1375,7 +1534,6 @@ function getOrCreateGoalSheet() {
 
         // ==================== ANALYTICS / LAPORAN RENDERING ====================
         function renderAnalytics(monthIncome, monthExpense, sortedCats) {
-            // 1. Daily Spending Limit Calculation
             const DAILY_LIMIT = 150000;
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -1409,7 +1567,6 @@ function getOrCreateGoalSheet() {
                 }
             }
 
-            // 2. Monthly Income vs Expense Comparison & Savings Rate
             const savingsRateBadge = document.getElementById('savings-rate-badge');
             const incValEl = document.getElementById('analytics-inc-val');
             const expValEl = document.getElementById('analytics-exp-val');
@@ -1430,7 +1587,6 @@ function getOrCreateGoalSheet() {
                 expBarEl.style.width = `${Math.round((monthExpense / maxVal) * 100)}%`;
             }
 
-            // 3. Category Breakdown List
             const catListEl = document.getElementById('analytics-category-list');
             if (catListEl) {
                 if (!sortedCats || sortedCats.length === 0 || monthExpense <= 0) {
@@ -1667,7 +1823,6 @@ function getOrCreateGoalSheet() {
                 }
             });
 
-            // Toggle visibility of Category vs Transfer Destination vs Goal Select
             const catSec = document.getElementById('category-section');
             const goalSec = document.getElementById('goal-select-section');
             const destWrap = document.getElementById('wallet-dest-wrap');
@@ -1799,16 +1954,16 @@ function getOrCreateGoalSheet() {
             showToast('Dihapus', 'Catatan transaksi telah dihapus');
         }
 
-        // ==================== GOOGLE APPS SCRIPT SYNC & UTILITIES ====================
+        // ==================== GOOGLE APPS SCRIPT SYNC & RESET SALDO ====================
         function updateSyncBadge() {
             const badge = document.getElementById('sync-badge');
-            const text = document.getElementById('sync-badge-text');
+            if (!badge) return;
             if (gasUrl) {
-                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 transition';
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Apps Script Aktif</span>`;
+                badge.classList.remove('hidden');
+                badge.classList.add('inline-flex');
             } else {
-                badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400 transition';
-                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span><span>Demo Mode</span>`;
+                badge.classList.add('hidden');
+                badge.classList.remove('inline-flex');
             }
         }
 
@@ -1819,7 +1974,7 @@ function getOrCreateGoalSheet() {
             updateSyncBadge();
 
             if (!gasUrl) {
-                showToast('Demo Mode Aktif', 'URL dikosongkan, data disimpan di perangkat');
+                showToast('Penyimpanan Lokal', 'URL dikosongkan, data disimpan di perangkat');
                 return;
             }
             await syncWithGoogleSheets();
@@ -1827,11 +1982,9 @@ function getOrCreateGoalSheet() {
 
         async function syncWithGoogleSheets() {
             if (!gasUrl) {
-                showToast('Mode Demo', 'Atur URL Apps Script di tab Integrasi untuk sync');
+                showToast('Penyimpanan Lokal', 'Atur URL Apps Script di tab Integrasi untuk sync');
                 return;
             }
-            const navIcon = document.getElementById('nav-sync-icon');
-            if (navIcon) navIcon.classList.add('animate-spin');
 
             try {
                 const res = await fetch(gasUrl);
@@ -1848,18 +2001,43 @@ function getOrCreateGoalSheet() {
                 }
             } catch (e) {
                 showToast('Gagal Terhubung', 'Pastikan akses Web App diset ke "Anyone"', true);
-            } finally {
-                if (navIcon) navIcon.classList.remove('animate-spin');
             }
         }
 
-        function resetDemoData() {
-            transactions = [...INITIAL_SAMPLE_TX];
-            savingsGoals = [...INITIAL_SAMPLE_GOALS];
+        function handleResetBalanceClick() {
+            const btn = document.getElementById('btn-reset-zero');
+            const label = document.getElementById('btn-reset-zero-label');
+
+            if (!resetConfirmPending) {
+                resetConfirmPending = true;
+                btn.className = 'w-full py-2.5 px-4 rounded-xl bg-rose-600 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition shadow-md shadow-rose-500/30';
+                label.textContent = 'Ketuk Sekali Lagi untuk Konfirmasi Reset ke Rp 0';
+
+                resetConfirmTimer = setTimeout(() => {
+                    resetConfirmPending = false;
+                    btn.className = 'w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition';
+                    label.textContent = 'Reset Saldo ke Rp 0';
+                }, 3500);
+                return;
+            }
+
+            clearTimeout(resetConfirmTimer);
+            resetConfirmPending = false;
+            btn.className = 'w-full py-2.5 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition';
+            label.textContent = 'Reset Saldo ke Rp 0';
+
+            resetBalanceToZero();
+        }
+
+        function resetBalanceToZero() {
+            WALLETS_META.forEach(w => {
+                walletInitials[w.id] = 0;
+            });
+            transactions = [];
+            saveLocalWallets();
             saveLocalTx();
-            saveLocalGoals();
             renderAll();
-            showToast('Data Direset', 'Data transaksi & target awal dipulihkan');
+            showToast('Saldo Direset', 'Semua dompet & transaksi berhasil menjadi Rp 0');
         }
 
         function copyGasCode() {
